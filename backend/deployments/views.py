@@ -8,9 +8,10 @@ from django.conf import settings
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from django.shortcuts import render
 
 from .serializers import CloneRepositorySerializer
+
+from .models import Deployment
 
 
 @api_view(['GET'])
@@ -57,15 +58,23 @@ def clone_repository(request):
                 timeout=180,
                 check=True
                 )
+        deployment = Deployment.objects.create(
+                id=project_id,
+                repo_url=repo_url,
+                project_path=str(project_dir),
+                status='cloned'
+                )
 
         return Response(
                         {
                             "status": "success",
                             "message": "Repository cloned successfully",
                             "project":{
-                                "id": project_id,
-                                "repo_url":repo_url,
-                                "directory": str(project_dir)
+                                "id": str(deployment.id),
+                                "repo_url":deployment.repo_url,
+                                "directory": deployment.project_path, 
+                                "deployment_status": deployment.status,
+                                "created_at":deployment.created_at,
                                 }
                             },
                         status=status.HTTP_201_CREATED
