@@ -1,0 +1,4 @@
+curl -X POST http://127.0.0.1:8000/api/deployments/clone/ -H 'Content-Type: application/json' -d '{"repo_url":"https://github.com/BrokenTime9/calculator.git"}'
+
+
+curl -X POST http://127.0.0.1:8000/api/deployments/ef2dc9c8-cb3a-4c57-925b-4e36e2d8174d/deploy/

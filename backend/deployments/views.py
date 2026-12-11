@@ -10,8 +10,9 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from .serializers import CloneRepositorySerializer
-
 from .models import Deployment
+
+from .services.deployment_service import deploy_project
 
 
 @api_view(['GET'])
@@ -110,3 +111,38 @@ def clone_repository(request):
             "status": "error",
             "message": "Git is not installed on the server e"
             })
+
+
+@api_view(['POST'])
+def deploy_repository(request,deployment_id):
+
+    try:
+        deployment = Deployment.objects.get(id=deployment_id)
+
+    except Deployment.DoesNotExist:
+        return Response(
+                {"success":False,"error":"Deployment not found"},
+                status=status.HTTP_404_NOT_FOUND
+                )
+
+    if deployment.status == "running":
+        return Response(
+                {
+                    "success":False,
+                    "error": "Deployment is already running"
+                    },
+                status=status.HTTP_409_CONFLICT
+                )
+
+    result = deploy_project(deployment_id)
+
+    if not result["success"]:
+        return Response(
+                result,
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+
+    return Response(
+            result,
+            status=status.HTTP_200_OK
+            )

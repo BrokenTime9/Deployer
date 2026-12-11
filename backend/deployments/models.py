@@ -52,6 +52,11 @@ class Deployment(models.Model):
             null=True
             )
 
+    tunnel_pid = models.PositiveIntegerField(
+             null=True,
+            blank=True
+    )
+
     status = models.CharField(
             max_length=20,
             choices=STATUS_CHOICES,
