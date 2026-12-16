@@ -4,9 +4,11 @@ from django.db import models
 class Deployment(models.Model):
 
     STATUS_CHOICES = [
+
             ('cloned','Cloned'),
             ('building','Building'),
             ('built','Built'),
+            ('starting','Starting'),
             ('running','Running'),
             ('failed','Failed'),
             ('stopped','Stopped'),

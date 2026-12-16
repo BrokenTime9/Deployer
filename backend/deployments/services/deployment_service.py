@@ -4,6 +4,7 @@ from deployments.services.detector import detect_project
 from deployments.services.docker_service import build_image, generate_dockerfile, run_container
 from deployments.services.cloudflare_service import start_tunnel
 
+import time
 import socket
 import urllib.request
 import urllib.error
