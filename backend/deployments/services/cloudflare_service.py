@@ -2,6 +2,8 @@ import subprocess
 import time
 import re
 from pathlib import Path
+import os
+import signal
 
 def start_tunnel(host_port,deployment_id,timeout=30):
 
@@ -58,4 +60,25 @@ def start_tunnel(host_port,deployment_id,timeout=30):
             "logs": logs[-2000:]
             }
 
+
+def stop_tunnel(process_id):
+    try:
+        os.killpg(process_id,signal.SIGTERM)
+
+        return {
+                "success": True,
+                "message": "Cloudflare tunnel stopped"
+                }
+
+    except ProcessLookupError:
+        return {
+                "success": True,
+                "message": "Tunnel process was already stopped"
+                }
+
+    except PermissionError:
+        return{
+                "success": False,
+                "error": "Permission denied while stopping tunnel"
+                }
 

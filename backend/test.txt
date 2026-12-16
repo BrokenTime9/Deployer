@@ -1,3 +1,7 @@
 curl -X POST http://127.0.0.1:8000/api/deployments/clone/ \
 -H "Content-Type: application/json" \
 -d '{"repo_url": "https://github.com/BrokenTime9/snake.git"}'
+
+curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/deploy/
+
+docker exec -it deployer-db psql -U deployer

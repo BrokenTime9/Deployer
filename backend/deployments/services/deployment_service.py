@@ -45,6 +45,20 @@ def deploy_project(deployment_id):
 
         deployment.save()
 
+        tunnel_result = start_tunnel(
+                host_port= deployment.host_port,
+                deployment_id=str(deployment_id)
+                )
+
+        if not tunnel_result["success"]:
+            raise Exception(tunnel_result["error"])
+
+        deployment.deployment_url = tunnel_result["url"]
+        deployment.tunnel_pid = tunnel_result["process_id"]
+
+        deployment.status="running"
+        deployment.save()
+
         return {
                 "success":True,
                 "deployment_id": str(deployment_id),

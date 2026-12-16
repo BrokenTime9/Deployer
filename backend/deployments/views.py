@@ -1,3 +1,4 @@
+import re
 import subprocess
 import uuid
 import shutil
@@ -13,6 +14,8 @@ from .serializers import CloneRepositorySerializer
 from .models import Deployment
 
 from .services.deployment_service import deploy_project
+from .services.lifecycle_service import restart_deployment, stop_deployment
+
 
 
 @api_view(['GET'])
@@ -146,3 +149,27 @@ def deploy_repository(request,deployment_id):
             result,
             status=status.HTTP_200_OK
             )
+
+@api_view(['POST'])
+def stop_deployment_view(request,deployment_id):
+    result = stop_deployment(deployment_id)
+
+    if not result["success"]:
+        if result.get("error") == "Deployment not found":
+            return Response(result,status=status.HTTP_404_NOT_FOUND)
+
+        return Response(result,status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    return Response(result,status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+def restart_deployment_view(request,deployment_id):
+    result = restart_deployment(deployment_id)
+
+    if not result["success"]:
+        if result.get("error") == "Deployment not found":
+            return Response(result, status=status.HTTP_404_NOT_FOUND)
+
+        return Response(result,status=status.HTTP_400_BAD_REQUEST)
+
+    return Response(result, status=status.HTTP_200_OK)

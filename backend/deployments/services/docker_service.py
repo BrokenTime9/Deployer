@@ -140,3 +140,40 @@ def run_container(image_name,container_port):
                 "error":error.stderr
          }
 
+def stop_container(container_id):
+    try:
+        subprocess.run(
+                ["docker","stop",container_id],
+                capture_output=True,
+                text=True,
+                check=True
+                )
+
+        return {
+                "success": True,
+                "message": "Container stopped"
+         }
+
+    except subprocess.CalledProcessError as error:
+        return {
+                "success": False,
+                "error":error.stderr
+         }
+
+def start_container(container_id):
+    try:
+        subprocess.run(
+                ["docker","start",container_id],
+                capture_output=True,
+                text=True,
+                check=True,
+                )
+
+        return {"success": True}
+
+
+    except subprocess.CalledProcessError as error:
+        return{
+                "success": False,
+                "error": error.stderr
+                }

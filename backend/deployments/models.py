@@ -30,13 +30,13 @@ class Deployment(models.Model):
             null=True
             )
 
-    Container_id = models.CharField(
+    container_id = models.CharField(
             max_length=255,
             blank=True,
             null=True
             )
 
-    Container_name = models.CharField(
+    container_name = models.CharField(
             max_length=255,
             blank=True,
             null=True

@@ -1,0 +1,80 @@
+from deployments.models import Deployment
+
+from deployments.services.cloudflare_service import start_tunnel, stop_tunnel
+from deployments.services.docker_service import start_container, stop_container
+
+
+def stop_deployment(deployment_id):
+    try:
+        deployment = Deployment.objects.get(id=deployment_id)
+
+        if deployment.status == "stopped":
+            return {
+                    "success": True,
+                    "message": "Deployment is already stopped"
+                    }
+
+        if deployment.tunnel_pid:
+            tunnel_result = stop_tunnel(deployment.tunnel_pid)
+
+            if not tunnel_result["success"]:
+                return tunnel_result
+
+        if deployment.Container_id:
+            container_result = stop_container(deployment.Container_id)
+
+            if not container_result["success"]:
+                return container_result
+
+        deployment.status = "stopped"
+        deployment.save()
+
+        return {
+                "success": True,
+                "deployment_id": str(deployment.id),
+                "status": deployment.status
+                }
+
+    except Deployment.DoesNotExist:
+        return{
+                "success": False,
+                "error": "Deployment not found"
+                }
+
+def restart_deployment(deployment_id):
+    try:
+        deployment = Deployment.objects.get(id=deployment_id)
+
+        if deployment.status == "running":
+            return {
+                "success": False,
+                "error": "Deployment is already running"
+                    }
+
+        if not deployment.container_id:
+            return {
+                "success": False,
+                "error": "No Docker container found"
+                    }
+
+        container_result = start_container(deployment.container_id)
+
+        if not container_result["success"]:
+            return container_result
+
+        deployment.deployment_url = tunnel_result["url"]
+        deployment.tunnel_pid= tunnel_result["process_id"]
+        deployment.status= "running"
+        deployment.save()
+
+        return {
+                "success": True,
+                "deployment_id": str(deployment.id),
+                "deployment_url": deployment.deployment_url,
+                "status": deployment.status
+                }
+    except Deployment.DoesNotExist:
+        return {
+                "success": False,
+                "error": "Deployment not found"
+                }
