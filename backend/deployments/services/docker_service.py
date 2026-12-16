@@ -177,3 +177,42 @@ def start_container(container_id):
                 "success": False,
                 "error": error.stderr
                 }
+
+
+def is_container_running(container_id):
+    try:
+        result = subprocess.run(
+            [
+                "docker", "inspect",
+                "-f", "{{.State.Running}}",
+                container_id
+            ],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        return result.stdout.strip() == "true"
+
+    except subprocess.CalledProcessError:
+        return False
+
+
+def get_container_host_port(container_id):
+    try:
+        result = subprocess.run(
+            ["docker", "port", container_id],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        mappings = result.stdout.strip().splitlines()
+
+        if not mappings:
+            raise Exception("No port mapping found")
+
+        return int(mappings[0].rsplit(":", 1)[1])
+
+    except subprocess.CalledProcessError as error:
+        raise Exception(error.stderr)

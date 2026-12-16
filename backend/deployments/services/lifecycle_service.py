@@ -1,7 +1,7 @@
 from deployments.models import Deployment
 
 from deployments.services.cloudflare_service import start_tunnel, stop_tunnel
-from deployments.services.docker_service import start_container, stop_container
+from deployments.services.docker_service import get_container_host_port, is_container_running, start_container, stop_container
 
 
 def stop_deployment(deployment_id):
@@ -20,8 +20,8 @@ def stop_deployment(deployment_id):
             if not tunnel_result["success"]:
                 return tunnel_result
 
-        if deployment.Container_id:
-            container_result = stop_container(deployment.Container_id)
+        if deployment.container_id:
+            container_result = stop_container(deployment.container_id)
 
             if not container_result["success"]:
                 return container_result
@@ -41,40 +41,71 @@ def stop_deployment(deployment_id):
                 "error": "Deployment not found"
                 }
 
+
+
 def restart_deployment(deployment_id):
     try:
         deployment = Deployment.objects.get(id=deployment_id)
 
-        if deployment.status == "running":
+        if deployment.status == "running" and deployment.tunnel_pid:
             return {
                 "success": False,
                 "error": "Deployment is already running"
-                    }
+            }
 
         if not deployment.container_id:
             return {
                 "success": False,
                 "error": "No Docker container found"
-                    }
+            }
 
-        container_result = start_container(deployment.container_id)
+        if not is_container_running(deployment.container_id):
 
-        if not container_result["success"]:
-            return container_result
+            container_result = start_container(
+                deployment.container_id
+            )
+
+            if not container_result["success"]:
+                return container_result
+
+        host_port = get_container_host_port(
+            deployment.container_id
+        )
+
+        deployment.host_port = host_port
+        deployment.save()
+
+        tunnel_result = start_tunnel(
+            host_port=host_port,
+            deployment_id=str(deployment.id)
+        )
+
+        if not tunnel_result["success"]:
+            return tunnel_result
 
         deployment.deployment_url = tunnel_result["url"]
-        deployment.tunnel_pid= tunnel_result["process_id"]
-        deployment.status= "running"
+        deployment.tunnel_pid = tunnel_result["process_id"]
+        deployment.status = "running"
         deployment.save()
 
         return {
-                "success": True,
-                "deployment_id": str(deployment.id),
-                "deployment_url": deployment.deployment_url,
-                "status": deployment.status
-                }
+            "success": True,
+            "deployment_id": str(deployment.id),
+            "deployment_url": deployment.deployment_url,
+            "host_port": deployment.host_port,
+            "tunnel_pid": deployment.tunnel_pid,
+            "status": deployment.status
+        }
+
     except Deployment.DoesNotExist:
         return {
-                "success": False,
-                "error": "Deployment not found"
-                }
+            "success": False,
+            "error": "Deployment not found"
+        }
+
+    except Exception as error:
+        return {
+            "success": False,
+            "error": str(error)
+        }
+

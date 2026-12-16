@@ -4,4 +4,8 @@ curl -X POST http://127.0.0.1:8000/api/deployments/clone/ \
 
 curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/deploy/
 
+curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/stop/
+
+curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/restart/
+
 docker exec -it deployer-db psql -U deployer
