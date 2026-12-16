@@ -160,6 +160,27 @@ def stop_container(container_id):
                 "error":error.stderr
          }
 
+
+def remove_container(container_id):
+    try:
+        subprocess.run(
+                ["docker","rm","-f",container_id],
+                capture_output=True,
+                text=True,
+                check=True
+                )
+
+        return{
+                "success": True,
+                "message": "Container removed successfully"
+                }
+
+    except subprocess.CalledProcessError as error:
+        return{
+                "success": False,
+                "error": error.stderr.strip()
+                }
+
 def start_container(container_id):
     try:
         subprocess.run(

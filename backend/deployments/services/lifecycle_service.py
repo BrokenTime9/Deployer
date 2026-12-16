@@ -1,7 +1,12 @@
+import shutil
+from pathlib import Path
+from threading import ExceptHookArgs
+from django.conf import settings
+
 from deployments.models import Deployment
 
-from deployments.services.cloudflare_service import start_tunnel, stop_tunnel
-from deployments.services.docker_service import get_container_host_port, is_container_running, start_container, stop_container
+from deployments.services.cloudflare_service import start_tunnel, stop_tunnel, wait_for_public_url
+from deployments.services.docker_service import get_container_host_port, is_container_running, remove_container, start_container, stop_container
 
 
 def stop_deployment(deployment_id):
@@ -85,8 +90,14 @@ def restart_deployment(deployment_id):
 
         deployment.deployment_url = tunnel_result["url"]
         deployment.tunnel_pid = tunnel_result["process_id"]
-        deployment.status = "running"
+        deployment.status = "starting"
         deployment.save()
+
+        if not wait_for_public_url(deployment.deployment_url):
+            raise Exception("Public deployment URL did not become accessible within 20 minutes")
+
+        deployment.status = "running"
+        deployment.save()  
 
         return {
             "success": True,
@@ -109,3 +120,57 @@ def restart_deployment(deployment_id):
             "error": str(error)
         }
 
+def safe_delete_project(project_path):
+    if not project_path:
+        return
+
+    project_path = Path(project_path).resolve()
+
+    projects_root = (
+            Path(settings.BASE_DIR) / "deployed_projects"
+            ).resolve()
+
+    if not project_path.is_relative_to(projects_root):
+        raise ValueError("Invalid project directory")
+
+    if project_path.exists():
+        shutil.rmtree(project_path)
+
+def delete_deployment(deployment_id):
+    try:
+        deployment = Deployment.objects.get(id=deployment_id)
+
+        if deployment.tunnel_pid:
+            tunnel_result = stop_tunnel(deployment.tunnel_pid)
+
+            if not tunnel_result["success"]:
+                return tunnel_result
+
+        if deployment.container_id:
+            container_result = remove_container(
+                    deployment.container_id
+                    )
+
+            if not container_result["success"]:
+                return container_result
+
+        safe_delete_project(deployment.project_path)
+
+        deployment.delete()
+
+        return {
+                "success": True,
+                "message": "Deployment deleted successfully"
+                }
+
+    except Deployment.DoesNotExist:
+        return {
+                "success": False,
+                "error": "Deployment not found"
+                }
+
+    except Exception as error:
+        return {
+                "success": False,
+                "error": str(error)
+                }

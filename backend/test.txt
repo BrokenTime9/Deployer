@@ -8,4 +8,10 @@ curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/stop/
 
 curl -X POST http://127.0.0.1:8000/api/deployments/<uuid>/restart/
 
+curl -X DELETE http://127.0.0.1:8000/api/deployments/<uuid>/delete/
+
+curl -X GET http://127.0.0.1:8000/api/deployments/
+
+curl -X GET http://127.0.0.1:8000/api/deployments/<uuid>/
+
 docker exec -it deployer-db psql -U deployer

@@ -4,6 +4,40 @@ import re
 from pathlib import Path
 import os
 import signal
+import socket
+import urllib.request
+import urllib.error
+
+
+def wait_for_public_url(url, timeout=300):
+
+    start_time = time.time()
+
+    while time.time() - start_time < timeout:
+
+        try:
+            socket.getaddrinfo(url.split("//")[1], 443)
+
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Deployer-Health-Check"}
+            )
+
+            try:
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    if response.status < 500:
+                        return True
+
+            except urllib.error.HTTPError as error:
+                if error.code not in (502, 503, 504, 520, 521, 522, 523, 524):
+                    return True
+
+        except (socket.gaierror, urllib.error.URLError, TimeoutError, OSError):
+            pass
+
+        time.sleep(3)
+
+    return False
 
 def start_tunnel(host_port,deployment_id,timeout=30):
 
@@ -40,10 +74,22 @@ def start_tunnel(host_port,deployment_id,timeout=30):
             match = re.search(url_pattern,logs)
 
             if match:
-                return{
+                url = match.group(0)
+
+                if wait_for_public_url(url, timeout=1200):
+                    return{
                         "success":True,
                         "url":match.group(0),
                         "process_id":process.pid
+                        }
+
+                process.terminate()
+                process.wait(timeout=5)
+
+                return {
+                        "success": False,
+                        "error": "Tunnel URL was created but did not become publicly accesible",
+                        "url": url
                         }
 
         time.sleep(1)

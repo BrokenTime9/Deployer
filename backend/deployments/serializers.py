@@ -1,7 +1,24 @@
 from django.utils.ipv6 import ValidationError
 from rest_framework import serializers
 from urllib.parse import urlparse
+from .models import Deployment
 import re
+
+class DeploymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Deployment
+        fields = [
+                "id",
+                "repo_url",
+                "image_name",
+                "container_id",
+                "container_name",
+                "host_port",
+                "deployment_url",
+                "status",
+                "created_at",
+                "updated_at",
+                ]
 
 class CloneRepositorySerializer(serializers.Serializer):
     repo_url = serializers.URLField()
