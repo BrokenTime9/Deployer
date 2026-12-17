@@ -10,6 +10,8 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlparse
 
+from deployments.services.supabase_service import sync_deployment
+
 
 def wait_for_public_url(url, timeout=1200, interval=10):
     hostname = urlparse(url).hostname
@@ -54,6 +56,7 @@ def deploy_project(deployment_id):
 
         deployment.status = "building"
         deployment.save()
+        sync_deployment(deployment)
 
         image_name = f"deployer-{deployment.id}"
 
@@ -66,6 +69,7 @@ def deploy_project(deployment_id):
         deployment.image_name = image_name
         deployment.status = "built"
         deployment.save()
+        sync_deployment(deployment)
 
         run_result = run_container(
                 image_name,
@@ -82,6 +86,7 @@ def deploy_project(deployment_id):
         deployment.status = "starting"
 
         deployment.save()
+        sync_deployment(deployment)
 
         tunnel_result = start_tunnel(
                 host_port= deployment.host_port,
@@ -95,12 +100,14 @@ def deploy_project(deployment_id):
         deployment.tunnel_pid = tunnel_result["process_id"]
         deployment.status="starting"
         deployment.save()
+        sync_deployment(deployment)
 
         if not wait_for_public_url(deployment.deployment_url):
             raise Exception("Public deployment URL did not become accessible within 20 minutes")
 
         deployment.status = "running"
         deployment.save()
+        sync_deployment(deployment)
 
         return {
                 "success":True,
@@ -113,6 +120,7 @@ def deploy_project(deployment_id):
     except Exception as error:
         deployment.status = "failed"
         deployment.save()
+        sync_deployment(deployment)
 
         return {
                 "success": False,

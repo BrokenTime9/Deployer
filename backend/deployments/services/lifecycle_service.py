@@ -7,6 +7,7 @@ from deployments.models import Deployment
 
 from deployments.services.cloudflare_service import start_tunnel, stop_tunnel, wait_for_public_url
 from deployments.services.docker_service import get_container_host_port, is_container_running, remove_container, start_container, stop_container
+from deployments.services.supabase_service import sync_deployment
 
 
 def stop_deployment(deployment_id):
@@ -33,6 +34,7 @@ def stop_deployment(deployment_id):
 
         deployment.status = "stopped"
         deployment.save()
+        sync_deployment(deployment)
 
         return {
                 "success": True,
@@ -79,6 +81,7 @@ def restart_deployment(deployment_id):
 
         deployment.host_port = host_port
         deployment.save()
+        sync_deployment(deployment)
 
         tunnel_result = start_tunnel(
             host_port=host_port,
@@ -92,12 +95,14 @@ def restart_deployment(deployment_id):
         deployment.tunnel_pid = tunnel_result["process_id"]
         deployment.status = "starting"
         deployment.save()
+        sync_deployment(deployment)
 
         if not wait_for_public_url(deployment.deployment_url):
             raise Exception("Public deployment URL did not become accessible within 20 minutes")
 
         deployment.status = "running"
         deployment.save()  
+        sync_deployment(deployment)
 
         return {
             "success": True,
